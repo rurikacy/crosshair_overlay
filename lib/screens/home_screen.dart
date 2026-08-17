@@ -50,8 +50,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               _buildStatusCard(),
               const SizedBox(height: 12),
-              _buildPreviewCard(),
-              const SizedBox(height: 12),
               _buildStyleCard(),
               const SizedBox(height: 12),
               _buildColorCard(),
@@ -113,18 +111,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           if (info != null) ...[
             const Divider(height: 24),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 _InfoChip(
                   label: '分辨率',
                   value: '${info['width']!.round()} × ${info['height']!.round()}',
                 ),
-                const SizedBox(width: 8),
                 _InfoChip(
                   label: '比例',
                   value: _formatRatio(info['aspectRatio']! as double),
                 ),
-                const SizedBox(width: 8),
                 _InfoChip(label: '密度', value: '${info['density']}x'),
               ],
             ),
@@ -135,29 +133,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   String _formatRatio(double ratio) {
-    final r = ratio.toStringAsFixed(3);
-    if ((ratio - 1.5).abs() < 0.01) return '3:2 (平板)';
-    if ((ratio - 2.1667).abs() < 0.01) return '19.5:9';
-    if ((ratio - 2.2222).abs() < 0.01) return '20:9';
-    return '1:$r';
-  }
-
-  // ---------- 预览 ----------
-
-  Widget _buildPreviewCard() {
-    final s = _controller.settings;
-    final pScale = math.min(2.0, 180 / s.size);
-    return _Card(
-      title: '实时预览',
-      child: SizedBox(
-        height: 240,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: CrosshairPainter(settings: s, sizeScale: pScale),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
+    // 竖屏 ratio = w/h < 1，统一用长边/短边输出 20:9 这类常见比例
+    final a = ratio >= 1.0 ? ratio : 1.0 / ratio;
+    if ((a - 1.5).abs() < 0.01) return '3:2 (平板)';
+    if ((a - 2.1667).abs() < 0.01) return '19.5:9';
+    if ((a - 2.2222).abs() < 0.01) return '20:9';
+    if ((a - 2.0).abs() < 0.01) return '18:9';
+    return '1:$a';
   }
 
   // ---------- 样式 ----------

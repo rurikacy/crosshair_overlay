@@ -28,6 +28,7 @@ class CrosshairOverlayService : Service() {
 
         const val ACTION_TOGGLE = "com.uvi.crosshair_overlay.action.TOGGLE"
         const val ACTION_SHOW = "com.uvi.crosshair_overlay.action.SHOW"
+        const val ACTION_IDLE = "com.uvi.crosshair_overlay.action.IDLE"
         const val ACTION_STOP = "com.uvi.crosshair_overlay.action.STOP"
 
         /** 磁贴状态广播（extra: [EXTRA_RUNNING]） */
@@ -37,6 +38,11 @@ class CrosshairOverlayService : Service() {
         /** 悬浮窗当前是否显示（服务可能存活但悬浮窗被隐藏） */
         @Volatile
         var isRunning: Boolean = false
+            private set
+
+        /** 服务是否存活（保活模式，磁贴切换无需重新启动 FGS） */
+        @Volatile
+        var serviceActive: Boolean = false
             private set
 
         /** 当前存活的服务实例，供 MainActivity 直接推送设置 */
@@ -61,6 +67,7 @@ class CrosshairOverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        serviceActive = true
         when (intent?.action) {
             ACTION_TOGGLE -> {
                 startForegroundInternal()
@@ -69,6 +76,10 @@ class CrosshairOverlayService : Service() {
             ACTION_SHOW -> {
                 startForegroundInternal()
                 showOverlay()
+            }
+            ACTION_IDLE -> {
+                // 应用打开时预启动保活，不显示准星
+                startForegroundInternal()
             }
             ACTION_STOP -> {
                 stopSelf()
@@ -213,6 +224,7 @@ class CrosshairOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        serviceActive = false
         instance = null
         hideOverlay()
         super.onDestroy()

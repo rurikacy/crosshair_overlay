@@ -90,7 +90,7 @@ class CrosshairPainter extends CustomPainter {
 
   void _crossGap(Canvas c, Offset o, double s, Paint p) {
     final len = s * 0.38;
-    final gap = s * 0.18;
+    final gap = s * 0.26;
     final l = Offset(o.dx - len, o.dy), r = Offset(o.dx + len, o.dy);
     final u = Offset(o.dx, o.dy - len), d = Offset(o.dx, o.dy + len);
     final gL = Offset(o.dx - gap, o.dy), gR = Offset(o.dx + gap, o.dy);

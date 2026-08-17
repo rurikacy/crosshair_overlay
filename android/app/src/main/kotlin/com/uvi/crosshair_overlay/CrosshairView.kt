@@ -38,7 +38,7 @@ class CrosshairView(context: Context) : View(context) {
         if (sizePx <= 0f) return
 
         val pad = glowR + 6f * density
-        val span = sizePx * 0.5f
+        val span = sizePx * 0.7f
         val w = ((span + pad) * 2f).toInt()
         val h = ((span + pad) * 2f).toInt()
         if (w <= 0 || h <= 0) return
@@ -103,7 +103,7 @@ class CrosshairView(context: Context) : View(context) {
 
     private fun drawCrossGap(c: Canvas, s: Float, t: Float) {
         val len = s * 0.38f
-        val gap = s * 0.18f
+        val gap = s * 0.26f
         c.drawLine(gap, 0f, gap + len, 0f, paint)                       // 右
         c.drawLine(-gap, 0f, -gap - len, 0f, paint)                     // 左
         c.drawLine(0f, gap, 0f, gap + len, paint)                       // 下

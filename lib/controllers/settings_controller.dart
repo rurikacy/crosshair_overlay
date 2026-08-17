@@ -8,6 +8,7 @@ class SettingsController extends ChangeNotifier {
 
   CrosshairSettings settings = const CrosshairSettings();
   bool? running;
+  bool serviceActive = false;
   bool overlayPermissionGranted = false;
   Map<String, dynamic>? screenInfo;
 
@@ -16,6 +17,12 @@ class SettingsController extends ChangeNotifier {
       settings = await _api.getSettings();
     } catch (_) {}
     await refreshStatus();
+    // 有悬浮窗权限则预启动前台服务保活，磁贴可随时切换
+    if (overlayPermissionGranted) {
+      try {
+        await _api.ensureService();
+      } catch (_) {}
+    }
     try {
       screenInfo = await _api.getScreenInfo();
     } catch (_) {}
@@ -28,6 +35,7 @@ class SettingsController extends ChangeNotifier {
   Future<void> refreshStatus() async {
     try {
       running = await _api.getRunning();
+      serviceActive = await _api.isServiceActive();
       overlayPermissionGranted = await _api.checkOverlayPermission();
     } catch (_) {}
     notifyListeners();

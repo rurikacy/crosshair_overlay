@@ -11,6 +11,11 @@ class CrosshairController {
     return ok ?? true;
   }
 
+  /// 应用打开时预启动前台服务保活（不显示准星），保证磁贴可随时切换
+  Future<void> ensureService() async {
+    await _channel.invokeMethod<void>('ensureService');
+  }
+
   Future<void> stop() async {
     await _channel.invokeMethod<void>('stop');
   }
@@ -22,6 +27,11 @@ class CrosshairController {
   Future<bool> getRunning() async {
     final m = await _channel.invokeMethod<Map<Object?, Object?>>('getStatus');
     return (m?['running'] as bool?) ?? false;
+  }
+
+  Future<bool> isServiceActive() async {
+    final m = await _channel.invokeMethod<Map<Object?, Object?>>('getStatus');
+    return (m?['serviceActive'] as bool?) ?? false;
   }
 
   Future<CrosshairSettings> getSettings() async {

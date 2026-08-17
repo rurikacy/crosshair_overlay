@@ -37,7 +37,16 @@ class MainActivity : FlutterActivity() {
                 if (json != null) CrosshairSettings.fromJson(json).save(this)
                 val intent = Intent(this, CrosshairOverlayService::class.java)
                     .setAction(CrosshairOverlayService.ACTION_SHOW)
-                startService(intent)
+                startForegroundServiceCompat(intent)
+                result.success(true)
+            }
+            "ensureService" -> {
+                // 应用打开时预启动前台服务保活，保证磁贴可随时切换
+                if (Settings.canDrawOverlays(this)) {
+                    val intent = Intent(this, CrosshairOverlayService::class.java)
+                        .setAction(CrosshairOverlayService.ACTION_IDLE)
+                    startForegroundServiceCompat(intent)
+                }
                 result.success(true)
             }
             "stop" -> {
@@ -54,7 +63,12 @@ class MainActivity : FlutterActivity() {
                 result.success(true)
             }
             "getStatus" -> {
-                result.success(mapOf("running" to CrosshairOverlayService.isRunning))
+                result.success(
+                    mapOf(
+                        "running" to CrosshairOverlayService.isRunning,
+                        "serviceActive" to CrosshairOverlayService.serviceActive,
+                    )
+                )
             }
             "getSettings" -> {
                 result.success(CrosshairSettings.load(this).toJsonString())
@@ -101,6 +115,18 @@ class MainActivity : FlutterActivity() {
             val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
             pendingNotificationResult?.success(granted)
             pendingNotificationResult = null
+        }
+    }
+
+    private fun startForegroundServiceCompat(intent: Intent) {
+        try {
+            startForegroundService(intent)
+        } catch (e: Exception) {
+            // 极端情况降级普通 startService，前台服务内仍会转正
+            try {
+                startService(intent)
+            } catch (_: Exception) {
+            }
         }
     }
 
