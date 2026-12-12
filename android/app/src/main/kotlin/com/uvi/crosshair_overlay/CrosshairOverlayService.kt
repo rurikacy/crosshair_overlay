@@ -174,6 +174,13 @@ class CrosshairOverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         )
+        // 系统栏和刘海可能不对称，避免按扣除它们后的可用区域居中。
+        if (Build.VERSION.SDK_INT >= 30) {
+            params.setFitInsetsTypes(0)
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
         try {
             windowManager.addView(view, params)
             crosshairView = view

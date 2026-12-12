@@ -1,17 +1,17 @@
 package com.uvi.crosshair_overlay
 
 import android.content.Context
-import android.content.SharedPreferences
-import org.json.JSONObject
 
 /**
  * 准星外观设置模型，SharedPreferences 为唯一持久化数据源。
- * 字段名与 Flutter 侧 JSON 保持一致。
  */
 data class CrosshairSettings(
     val style: String = STYLE_CROSS_GAP,
     val color: Int = DEFAULT_COLOR,
     val size: Float = DEFAULT_SIZE,
+    val strokeWidth: Float = 4f,
+    val offsetX: Int = 0,
+    val offsetY: Int = 0,
     val opacity: Float = DEFAULT_OPACITY,
     val glowEnabled: Boolean = true,
     val glowStrength: Int = DEFAULT_GLOW,
@@ -38,23 +38,16 @@ data class CrosshairSettings(
         private const val DEFAULT_OPACITY = 1f
         private const val DEFAULT_GLOW = 40
 
-        fun fromJson(json: String): CrosshairSettings = fromJson(JSONObject(json))
-
-        fun fromJson(obj: JSONObject): CrosshairSettings = CrosshairSettings(
-            style = obj.optString("style", STYLE_CROSS_GAP),
-            color = obj.optInt("color", DEFAULT_COLOR),
-            size = obj.optDouble("size", DEFAULT_SIZE.toDouble()).toFloat(),
-            opacity = obj.optDouble("opacity", DEFAULT_OPACITY.toDouble()).toFloat(),
-            glowEnabled = obj.optBoolean("glowEnabled", true),
-            glowStrength = obj.optInt("glowStrength", DEFAULT_GLOW),
-        )
-
         fun load(context: Context): CrosshairSettings {
             val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            val size = prefs.getFloat("size", DEFAULT_SIZE)
             return CrosshairSettings(
                 style = prefs.getString("style", STYLE_CROSS_GAP) ?: STYLE_CROSS_GAP,
                 color = prefs.getInt("color", DEFAULT_COLOR),
-                size = prefs.getFloat("size", DEFAULT_SIZE),
+                size = size,
+                strokeWidth = prefs.getFloat("strokeWidth", (size * 0.1f).coerceAtLeast(2f)),
+                offsetX = prefs.getInt("offsetX", 0),
+                offsetY = prefs.getInt("offsetY", 0),
                 opacity = prefs.getFloat("opacity", DEFAULT_OPACITY),
                 glowEnabled = prefs.getBoolean("glowEnabled", true),
                 glowStrength = prefs.getInt("glowStrength", DEFAULT_GLOW),
@@ -68,20 +61,12 @@ data class CrosshairSettings(
             .putString("style", style)
             .putInt("color", color)
             .putFloat("size", size)
+            .putFloat("strokeWidth", strokeWidth)
+            .putInt("offsetX", offsetX)
+            .putInt("offsetY", offsetY)
             .putFloat("opacity", opacity)
             .putBoolean("glowEnabled", glowEnabled)
             .putInt("glowStrength", glowStrength)
             .apply()
     }
-
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("style", style)
-        put("color", color)
-        put("size", size.toDouble())
-        put("opacity", opacity.toDouble())
-        put("glowEnabled", glowEnabled)
-        put("glowStrength", glowStrength)
-    }
-
-    fun toJsonString(): String = toJson().toString()
 }

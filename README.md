@@ -26,7 +26,9 @@
 | 选项 | 说明 |
 |---|---|
 | 颜色 | 8 种预设色板 + H/S/V 三通道滑动取色 |
-| 大小 | 16 ~ 120 dp 滑块调节 |
+| 大小 | 0–120 dp，点击数值可输入，设为 0 时隐藏准星 |
+| 线条粗细 | 0.5–12 dp，实心点除外，小尺寸下自动限制线宽 |
+| 位置偏移 | 水平和垂直各 ±100 px，可按 1 px 微调、恢复居中并自动保存 |
 | 透明度 | 0% ~ 100% 滑块调节 |
 | 发光 | 开关 + 强度 0~100（模糊发光，弱光场景更醒目） |
 
@@ -50,45 +52,25 @@
 
 ## 技术架构
 
-```
-Flutter（设置界面）──MethodChannel JSON──▶ Kotlin 前台服务 CrosshairOverlayService
-      │                                        │  WindowManager.addView
-      │                                        ▼
-      └── SharedPreferences（唯一数据源）   CrosshairView（Canvas 绘制 8 种样式 + 发光）
+应用使用 Kotlin、Android View 和 XML，最低支持 Android 8.0（API 26）。源码位于 `android/app/src/main/kotlin/com/uvi/crosshair_overlay/`。
 
-QuickSettingsTile / 通知按钮 ──▶ CrosshairOverlayService 开关
-```
-
-- 设置界面：Flutter（`lib/`）
-- 悬浮窗绘制：原生 Kotlin Canvas（`android/.../CrosshairView.kt`），离屏 Bitmap + `BlurMaskFilter` 实现发光，轻量省电
-- 最低支持：Android 8.0+（API 26）
+- `MainActivity.kt` 管理权限、设置界面和实时预览。
+- `CrosshairSettings.kt` 使用原有的 SharedPreferences 保存设置。
+- `CrosshairView.kt` 为设置预览和悬浮窗绘制准星及发光效果。
+- `CrosshairOverlayService.kt` 管理悬浮窗和前台通知。
+- `CrosshairTileService.kt` 提供快捷设置磁贴。
 
 ## 构建
 
-```bash
-# 正式版
-flutter build apk --release
+在 Android Studio 中打开 `android/`，或使用 JDK 17 和 Android SDK 36 在 Windows 下运行以下命令。
 
-# 产物
-build/app/outputs/flutter-apk/app-release.apk
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease
 ```
 
-## 目录结构
-
-```
-lib/                       # Flutter 设置界面
-  screens/home_screen.dart # 主页面
-  models/                  # 设置模型
-  controllers/             # 状态控制器
-  services/                # MethodChannel 封装
-  widgets/                 # 准星预览画笔
-android/app/src/main/kotlin/com/uvi/crosshair_overlay/
-  CrosshairOverlayService.kt # 前台服务 + 悬浮窗管理
-  CrosshairView.kt           # 准星 Canvas 绘制
-  CrosshairTileService.kt    # 状态栏磁贴
-  CrosshairSettings.kt       # 设置持久化
-  MainActivity.kt            # MethodChannel 桥接
-```
+产物在 `android/app/build/outputs/apk/` 下。Release 产物为 `release/app-release-unsigned.apk`，需使用发布密钥签名后安装。覆盖旧版时应使用相同的签名证书。
 
 ## 使用说明
 

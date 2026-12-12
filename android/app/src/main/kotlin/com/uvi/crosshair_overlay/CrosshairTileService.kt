@@ -31,16 +31,8 @@ class CrosshairTileService : TileService() {
         super.onStartListening()
         updateTile(CrosshairOverlayService.isRunning)
         try {
-            // Android 13+ 必须指定导出标志，否则 SecurityException
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(
-                    receiver,
-                    IntentFilter(CrosshairOverlayService.ACTION_TILE_STATE),
-                    Context.RECEIVER_NOT_EXPORTED
-                )
-            } else {
-                registerReceiver(receiver, IntentFilter(CrosshairOverlayService.ACTION_TILE_STATE))
-            }
+            val flags = if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0
+            registerReceiver(receiver, IntentFilter(CrosshairOverlayService.ACTION_TILE_STATE), flags)
         } catch (_: Exception) {
         }
     }
@@ -76,7 +68,7 @@ class CrosshairTileService : TileService() {
     private fun setTileState(running: Boolean) {
         val tile = qsTile ?: return
         tile.label = if (running) "关闭准星" else "开启准星"
-        tile.subtitle = if (running) "运行中" else "已停止"
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (running) "运行中" else "已停止"
         tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.updateTile()
     }
@@ -85,7 +77,7 @@ class CrosshairTileService : TileService() {
         if (!Settings.canDrawOverlays(this)) {
             val tile = qsTile ?: return
             tile.label = "准星助手"
-            tile.subtitle = "未授权悬浮窗"
+            if (Build.VERSION.SDK_INT >= 29) tile.subtitle = "未授权悬浮窗"
             tile.state = Tile.STATE_UNAVAILABLE
             tile.updateTile()
             return

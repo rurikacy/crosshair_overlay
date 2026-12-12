@@ -18,30 +18,40 @@ class CrosshairView(context: Context) : View(context) {
 
     var settings: CrosshairSettings = CrosshairSettings()
         set(value) {
+            if (field == value && bitmap != null) return
+            val movedOnly = bitmap != null &&
+                field.copy(offsetX = value.offsetX, offsetY = value.offsetY) == value
             field = value
+            if (!movedOnly) bitmap = render()
             invalidate()
         }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    private var bitmap: Bitmap? = null
+
     override fun onDraw(canvas: Canvas) {
-        val cx = width / 2f
-        val cy = height / 2f
+        val image = bitmap ?: return
+        val cx = width / 2f + settings.offsetX
+        val cy = height / 2f + settings.offsetY
+        canvas.drawBitmap(image, cx - image.width / 2f, cy - image.height / 2f, null)
+    }
+
+    // 每个准星视图缓存自己的绘制结果，滚动或微调位置时无需重新生成位图。
+    private fun render(): Bitmap? {
         val density = resources.displayMetrics.density
         val s = settings
-        if (cx <= 0 || cy <= 0) return
 
         val alpha = (255f * s.opacity).toInt().coerceIn(0, 255)
         val color = (s.color and 0x00FFFFFF) or (alpha shl 24)
         val sizePx = (s.size * density)
         val glowR = if (s.glowEnabled) s.glowStrength / 100f * 28f * density else 0f
-        if (sizePx <= 0f) return
+        if (sizePx <= 0f) return null
 
         val pad = glowR + 6f * density
         val span = sizePx * 0.7f
         val w = ((span + pad) * 2f).toInt()
         val h = ((span + pad) * 2f).toInt()
-        if (w <= 0 || h <= 0) return
 
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.TRANSPARENT)
@@ -50,12 +60,12 @@ class CrosshairView(context: Context) : View(context) {
         paint.reset()
         paint.isAntiAlias = true
         paint.color = color
-        paint.strokeWidth = (sizePx * 0.10f).coerceAtLeast(2f * density)
+        paint.strokeWidth = (s.strokeWidth * density).coerceAtMost(sizePx * 0.4f)
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeJoin = Paint.Join.ROUND
 
-        bc.translate(span + pad, span + pad)
+        bc.translate(w / 2f, h / 2f)
 
         // 发光层：先模糊绘制一层
         if (glowR > 0f) {
@@ -66,8 +76,7 @@ class CrosshairView(context: Context) : View(context) {
         // 实心层：清晰绘制覆盖
         drawCrosshair(bc, sizePx)
 
-        canvas.drawBitmap(bitmap, cx - w / 2f, cy - h / 2f, null)
-        bitmap.recycle()
+        return bitmap
     }
 
     /** 以 (0,0) 为中心绘制当前样式的准星 */
@@ -101,8 +110,11 @@ class CrosshairView(context: Context) : View(context) {
         paint.style = Paint.Style.STROKE
     }
 
+    // 圆头和描边各向外延伸半个线宽，向内补偿以固定外边界。
+    private fun inset(s: Float, t: Float) = (t - s * 0.1f) / 2f
+
     private fun drawCrossGap(c: Canvas, s: Float, t: Float) {
-        val len = s * 0.38f
+        val len = s * 0.38f - inset(s, t)
         val gap = s * 0.26f
         c.drawLine(gap, 0f, gap + len, 0f, paint)                       // 右
         c.drawLine(-gap, 0f, -gap - len, 0f, paint)                     // 左
@@ -111,21 +123,21 @@ class CrosshairView(context: Context) : View(context) {
     }
 
     private fun drawT(c: Canvas, s: Float, t: Float) {
-        val half = s * 0.42f
+        val half = s * 0.42f - inset(s, t)
         c.drawLine(-half, -half, half, -half, paint)                    // 顶部横线
         c.drawLine(0f, -half, 0f, half, paint)                          // 竖线
     }
 
     private fun drawCircleDot(c: Canvas, s: Float, t: Float) {
-        c.drawCircle(0f, 0f, s * 0.42f, paint)                          // 外环
+        c.drawCircle(0f, 0f, s * 0.42f - inset(s, t), paint)                          // 外环
         paint.style = Paint.Style.FILL
         c.drawCircle(0f, 0f, s * 0.07f, paint)                          // 中心点
         paint.style = Paint.Style.STROKE
     }
 
     private fun drawCircleCross(c: Canvas, s: Float, t: Float) {
-        c.drawCircle(0f, 0f, s * 0.42f, paint)                          // 外环
-        val len = s * 0.34f
+        c.drawCircle(0f, 0f, s * 0.42f - inset(s, t), paint)                          // 外环
+        val len = s * 0.34f - inset(s, t)
         val gap = s * 0.10f
         c.drawLine(gap, 0f, gap + len, 0f, paint)
         c.drawLine(-gap, 0f, -gap - len, 0f, paint)
@@ -134,7 +146,7 @@ class CrosshairView(context: Context) : View(context) {
     }
 
     private fun drawBrackets(c: Canvas, s: Float, t: Float) {
-        val r = s * 0.36f
+        val r = s * 0.36f - inset(s, t)
         val arm = s * 0.16f
         // 左上
         c.drawLine(-r - arm, -r, -r, -r, paint)
@@ -151,7 +163,7 @@ class CrosshairView(context: Context) : View(context) {
     }
 
     private fun drawDiamond(c: Canvas, s: Float, t: Float) {
-        val r = s * 0.44f
+        val r = s * 0.44f - inset(s, t)
         val p = android.graphics.Path()
         p.moveTo(0f, -r)
         p.lineTo(r, 0f)
